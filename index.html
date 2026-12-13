@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>City Demolish 10 — Démolition Totale</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%; height: 100%;
+      background: #020617;
+      color: #f8fafc;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+    }
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    canvas {
+      display: block;
+      max-width: 100%;
+      max-height: 100%;
+      aspect-ratio: 900 / 1150;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75);
+      background: #0f172a;
+      touch-action: none;
+    }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(2, 6, 23, 0.86);
+      backdrop-filter: blur(6px);
+      z-index: 20;
+      padding: 18px;
+    }
+    .hidden { display: none !important; }
+    .menu-card {
+      width: min(520px, 95vw);
+      max-height: 92vh;
+      overflow-y: auto;
+      background: linear-gradient(160deg, #0f172a, #1e293b);
+      border: 2px solid rgba(250, 204, 21, 0.35);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.7);
+    }
+    .title {
+      font-size: 1.7rem;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      text-align: center;
+      background: linear-gradient(90deg, #fde047, #f97316, #ef4444);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 4px;
+    }
+    .subtitle {
+      text-align: center;
+      font-size: 0.85rem;
+      color: #94a3b8;
+      margin-bottom: 14px;
+    }
+    .level-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .lvl-btn {
+      background: #1e293b;
+      border: 1.5px solid #334155;
+      border-radius: 12px;
+      padding: 10px 12px;
+      color: #f8fafc;
+      text-align: left;
+      cursor: pointer;
+      transition: transform 0.12s, border-color 0.12s;
+    }
+    .lvl-btn:hover { transform: translateY(-2px); border-color: #facc15; }
+    .lvl-btn.locked { opacity: 0.45; cursor: not-allowed; }
+    .lvl-name { font-weight: 800; font-size: 0.88rem; margin-bottom: 2px; }
+    .lvl-sub { font-size: 0.72rem; color: #94a3b8; margin-bottom: 6px; }
+    .lvl-meta { display: flex; justify-content: space-between; font-size: 0.78rem; color: #facc15; font-weight: 700; }
+
+    /* HUD */
+    #hud {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px 16px;
+      z-index: 10;
+    }
+    .hud-top {
+      width: min(520px, 96vw);
+      background: rgba(15, 23, 42, 0.84);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 14px;
+      padding: 8px 12px;
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .hud-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .hud-btn {
+      background: #334155;
+      color: #f8fafc;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-weight: 700;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .hud-btn:hover { background: #475569; }
+    .hud-title { font-weight: 800; font-size: 0.92rem; color: #fde047; }
+    .pct-bar-wrap {
+      position: relative;
+      height: 18px;
+      background: #0f172a;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid #334155;
+    }
+    .pct-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f97316, #ef4444, #22c55e);
+      transition: width 0.12s linear;
+    }
+    .pct-label {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.72rem;
+      font-weight: 900;
+      text-shadow: 0 1px 3px #000;
+    }
+    .hud-bottom {
+      width: min(520px, 96vw);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .hint-pill {
+      background: rgba(15, 23, 42, 0.86);
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-size: 0.78rem;
+      color: #e2e8f0;
+      text-align: center;
+      max-width: 100%;
+    }
+    .action-row {
+      display: flex;
+      gap: 10px;
+      pointer-events: auto;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .btn-detonate {
+      background: linear-gradient(135deg, #ef4444, #b91c1c);
+      color: #fff;
+      border: 2px solid #fde047;
+      border-radius: 14px;
+      padding: 12px 26px;
+      font-size: 1.02rem;
+      font-weight: 900;
+      letter-spacing: 0.6px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(239, 68, 68, 0.45);
+      transition: transform 0.1s;
+    }
+    .btn-detonate:active { transform: scale(0.95); }
+    .btn-detonate:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+    .btn-pendulum {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #0f172a;
+      border: 2px solid #fef08a;
+      border-radius: 14px;
+      padding: 12px 20px;
+      font-size: 0.96rem;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(245, 158, 11, 0.4);
+    }
+    .btn-pendulum:disabled { opacity: 0.45; cursor: not-allowed; }
+    .ammo-badge {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid #475569;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-weight: 800;
+      font-size: 0.85rem;
+      color: #fde047;
+      display: flex;
+      align-items: center;
+    }
+
+    /* Result Modal */
+    .result-card {
+      width: min(400px, 92vw);
+      background: linear-gradient(160deg, #0f172a, #1e293b);
+      border: 2px solid #facc15;
+      border-radius: 20px;
+      padding: 24px;
+      text-align: center;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.8);
+    }
+    .stars-row { font-size: 2.3rem; margin: 8px 0; letter-spacing: 6px; color: #facc15; text-shadow: 0 2px 10px rgba(250, 204, 21, 0.45); }
+    .result-pct { font-size: 2rem; font-weight: 900; color: #38bdf8; margin-bottom: 6px; }
+    .result-msg { font-size: 0.85rem; color: #cbd5e1; margin-bottom: 18px; }
+    .result-btns { display: flex; gap: 10px; justify-content: center; }
+    .btn-primary {
+      background: linear-gradient(135deg, #22c55e, #15803d);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 20px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-secondary {
+      background: #334155;
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 20px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <canvas id="gameCanvas" width="900" height="1150"></canvas>
+
+    <!-- HUD -->
+    <div id="hud" class="hidden">
+      <div class="hud-top">
+        <div class="hud-row">
+          <button id="btnMenu" class="hud-btn">☰ Niveaux</button>
+          <span id="hudTitle" class="hud-title">1. Île du Phare</span>
+          <div style="display:flex;gap:6px;">
+            <button id="btnMute" class="hud-btn">🔊</button>
+            <button id="btnReset" class="hud-btn">↻</button>
+          </div>
+        </div>
+        <div class="pct-bar-wrap">
+          <div id="pctFill" class="pct-bar-fill"></div>
+          <div id="pctLabel" class="pct-label">0% (Objectif : 72%)</div>
+        </div>
+      </div>
+
+      <div class="hud-bottom">
+        <div id="hintPill" class="hint-pill">Astuce...</div>
+        <div class="action-row">
+          <div id="ammoBadge" class="ammo-badge">🧨 2 / 2</div>
+          <button id="btnPendulum" class="btn-pendulum hidden">⚓ LÂCHER BOULET</button>
+          <button id="btnDetonate" class="btn-detonate">💥 DÉTONER !</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Menu -->
+    <div id="menuOverlay" class="overlay">
+      <div class="menu-card">
+        <div class="title">CITY DEMOLISH 10</div>
+        <div class="subtitle">10 Décors Uniques • Physique & Réactions en Chaîne</div>
+        <div id="levelGrid" class="level-grid"></div>
+      </div>
+    </div>
+
+    <!-- Result Modal -->
+    <div id="resultOverlay" class="overlay hidden">
+      <div class="result-card">
+        <h2 id="resultTitle" style="font-size:1.4rem;font-weight:900;">Démolition Terminée !</h2>
+        <div id="resultStars" class="stars-row">☆☆☆</div>
+        <div id="resultPct" class="result-pct">0%</div>
+        <div id="resultMsg" class="result-msg"></div>
+        <div class="result-btns">
+          <button id="btnRetryResult" class="btn-secondary">↻ Rejouer</button>
+          <button id="btnNextResult" class="btn-primary">Suivant ▶</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./dist/bundle.js"></script>
+</body>
+</html>
