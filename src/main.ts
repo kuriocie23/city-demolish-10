@@ -1,10 +1,10 @@
 import { LEVELS } from './levels';
 import { DemolitionWorld } from './physics';
-import { ActiveMissile, renderWorld } from './renderer';
-import { LevelDef, LevelProgress } from './types';
+import { ActiveMissile, CameraTransform, computeCamera, renderWorld } from './renderer';
+import { LevelDef, LevelProgress, SlotDef } from './types';
 import { sfx } from './audio';
 
-const STORAGE_KEY = 'city_demolish_10_save_v1';
+const STORAGE_KEY = 'city_demolish_10_save_v2';
 
 const canvas = document.getElementById('gameCanvas') as HTMLCanvasElement;
 const ctx = canvas.getContext('2d')!;
@@ -45,6 +45,23 @@ let levelFinished = false;
 let aimPoint: { x: number; y: number } | null = null;
 let animTime = 0;
 let lastFrame = performance.now();
+let parallaxX = 0;
+let dpr = 1;
+let currentCam: CameraTransform = computeCamera(900, 1150);
+
+function resizeCanvas(): void {
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = Math.max(300, Math.floor(window.innerWidth * dpr));
+  const h = Math.max(300, Math.floor(window.innerHeight * dpr));
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w;
+    canvas.height = h;
+  }
+  currentCam = computeCamera(canvas.width, canvas.height, 900, 1150, parallaxX);
+}
+
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
 
 function loadProgress(): Record<number, LevelProgress> {
   try {
@@ -55,7 +72,7 @@ function loadProgress(): Record<number, LevelProgress> {
   }
   const init: Record<number, LevelProgress> = {};
   for (const lvl of LEVELS) {
-    init[lvl.id] = { stars: 0, bestPct: 0, unlocked: true }; // All 10 unlocked for instant play!
+    init[lvl.id] = { stars: 0, bestPct: 0, unlocked: true };
   }
   return init;
 }
@@ -110,7 +127,7 @@ function startLevel(index: number): void {
   resultOverlay.classList.add('hidden');
   hud.classList.remove('hidden');
 
-  hudTitle.textContent = lvl.name;
+  hudTitle.textContent = `${lvl.name} • v2.0`;
   hintPill.textContent = lvl.hint;
   updateHud();
 }
@@ -126,14 +143,17 @@ function updateHud(): void {
   if (lvl.mode === 'missile') {
     ammoBadge.textContent = `🚀 Missiles : ${missilesRemaining} / ${lvl.missileCount}`;
     btnDetonate.classList.add('hidden');
+    btnDetonate.classList.remove('pulse-ready');
   } else if (lvl.mode === 'combo') {
     ammoBadge.textContent = `🧨 ${placedSlots.size}/${lvl.tntCount}  🚀 ${missilesRemaining}`;
     btnDetonate.classList.remove('hidden');
     btnDetonate.disabled = detonated || placedSlots.size === 0;
+    btnDetonate.classList.toggle('pulse-ready', !detonated && placedSlots.size === lvl.tntCount);
   } else {
     ammoBadge.textContent = `🧨 TNT : ${placedSlots.size} / ${lvl.tntCount}`;
     btnDetonate.classList.remove('hidden');
     btnDetonate.disabled = detonated || placedSlots.size === 0;
+    btnDetonate.classList.toggle('pulse-ready', !detonated && placedSlots.size === lvl.tntCount);
   }
 
   if (lvl.hasPendulum) {
@@ -185,13 +205,17 @@ function fireMissile(targetX: number, targetY: number): void {
 
 function getWorldCoords(clientX: number, clientY: number): { x: number; y: number } {
   const rect = canvas.getBoundingClientRect();
+  const cx = ((clientX - rect.left) / rect.width) * canvas.width;
+  const cy = ((clientY - rect.top) / rect.height) * canvas.height;
   return {
-    x: ((clientX - rect.left) / rect.width) * canvas.width,
-    y: ((clientY - rect.top) / rect.height) * canvas.height,
+    x: (cx - currentCam.offsetX) / currentCam.scale,
+    y: (cy - currentCam.offsetY) / currentCam.scale,
   };
 }
 
 canvas.addEventListener('pointermove', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  parallaxX = ((e.clientX - rect.left) / rect.width - 0.5) * -36;
   if (!world || levelFinished) return;
   const lvl = world.level;
   if (lvl.mode === 'missile' || (lvl.mode === 'combo' && detonated && missilesRemaining > 0)) {
@@ -201,12 +225,11 @@ canvas.addEventListener('pointermove', (e) => {
   }
 });
 
-canvas.addEventListener('pointerdown', (e) => {
+function handleTap(clientX: number, clientY: number): void {
   if (!world || levelFinished) return;
   const lvl = world.level;
-  const pt = getWorldCoords(e.clientX, e.clientY);
+  const pt = getWorldCoords(clientX, clientY);
 
-  // Missile firing
   if (lvl.mode === 'missile' && missilesRemaining > 0) {
     fireMissile(pt.x, pt.y);
     return;
@@ -216,10 +239,9 @@ canvas.addEventListener('pointerdown', (e) => {
     return;
   }
 
-  // TNT slot toggling
   if (!detonated && lvl.slots.length > 0) {
-    let bestSlot = null;
-    let bestDist = 48;
+    let bestSlot: SlotDef | null = null;
+    let bestDist = 66;
     for (const s of lvl.slots) {
       const d = Math.hypot(pt.x - s.x, pt.y - s.y);
       if (d < bestDist) {
@@ -238,11 +260,14 @@ canvas.addEventListener('pointerdown', (e) => {
       updateHud();
     }
   }
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  handleTap(e.clientX, e.clientY);
 });
 
-btnDetonate.addEventListener('click', () => {
-  detonateTnt();
-});
+btnDetonate.addEventListener('click', () => detonateTnt());
 
 btnPendulum.addEventListener('click', () => {
   if (!world) return;
@@ -313,15 +338,27 @@ function finishLevel(): void {
   resultOverlay.classList.remove('hidden');
 }
 
+function getTutorialSlot(): SlotDef | null {
+  if (!world || world.level.id !== 1 || detonated) return null;
+  if (placedSlots.size >= world.level.tntCount) return null;
+  const order = ['s1', 's4'];
+  for (const id of order) {
+    if (!placedSlots.has(id)) {
+      return world.level.slots.find((s) => s.id === id) ?? null;
+    }
+  }
+  return null;
+}
+
 function tick(now: number): void {
   const dt = Math.min(0.05, (now - lastFrame) / 1000);
   lastFrame = now;
   animTime += dt;
+  resizeCanvas();
 
-  if (world && !menuOverlay.classList.contains('hidden') === false) {
+  if (world && menuOverlay.classList.contains('hidden')) {
     world.step(dt);
 
-    // Update flying missiles
     for (let i = activeMissiles.length - 1; i >= 0; i--) {
       const m = activeMissiles[i];
       m.progress += dt * 3.2;
@@ -368,13 +405,12 @@ function tick(now: number): void {
 
     updateHud();
     const showSlots = !detonated && lvl.slots.length > 0;
-    renderWorld(ctx, world, placedSlots, activeMissiles, aimPoint, animTime, showSlots);
+    renderWorld(ctx, world, placedSlots, activeMissiles, aimPoint, animTime, showSlots, currentCam, getTutorialSlot());
   }
 
   requestAnimationFrame(tick);
 }
 
-// Debug API for Playwright automated verification & tuning
 (window as unknown as Record<string, unknown>).__DEMOLISH_API__ = {
   getLevels: () => LEVELS,
   startLevel: (idx: number) => startLevel(idx),

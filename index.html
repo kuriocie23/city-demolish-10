@@ -2,8 +2,9 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>City Demolish 10 — Démolition Totale</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%230f172a'/><text x='50%25' y='56%25' font-size='40' text-anchor='middle' dominant-baseline='middle'>💥</text></svg>" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
     html, body {
@@ -15,19 +16,14 @@
     }
     #app {
       position: relative;
-      width: 100%;
-      height: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
     }
     canvas {
       display: block;
-      max-width: 100%;
-      max-height: 100%;
-      aspect-ratio: 900 / 1150;
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75);
-      background: #0f172a;
+      width: 100%;
+      height: 100%;
       touch-action: none;
     }
     .overlay {
@@ -40,21 +36,21 @@
       background: rgba(2, 6, 23, 0.86);
       backdrop-filter: blur(6px);
       z-index: 20;
-      padding: 18px;
+      padding: 14px;
     }
     .hidden { display: none !important; }
     .menu-card {
-      width: min(520px, 95vw);
-      max-height: 92vh;
+      width: min(560px, 96vw);
+      max-height: 92dvh;
       overflow-y: auto;
       background: linear-gradient(160deg, #0f172a, #1e293b);
-      border: 2px solid rgba(250, 204, 21, 0.35);
+      border: 2px solid rgba(250, 204, 21, 0.4);
       border-radius: 20px;
-      padding: 20px;
-      box-shadow: 0 24px 64px rgba(0,0,0,0.7);
+      padding: 18px;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.75);
     }
     .title {
-      font-size: 1.7rem;
+      font-size: 1.65rem;
       font-weight: 900;
       letter-spacing: 0.5px;
       text-align: center;
@@ -65,7 +61,7 @@
     }
     .subtitle {
       text-align: center;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       color: #94a3b8;
       margin-bottom: 14px;
     }
@@ -74,21 +70,24 @@
       grid-template-columns: repeat(2, 1fr);
       gap: 10px;
     }
+    @media (max-width: 350px) {
+      .level-grid { grid-template-columns: 1fr; }
+    }
     .lvl-btn {
       background: #1e293b;
       border: 1.5px solid #334155;
       border-radius: 12px;
-      padding: 10px 12px;
+      padding: 12px;
+      min-height: 76px;
       color: #f8fafc;
       text-align: left;
       cursor: pointer;
       transition: transform 0.12s, border-color 0.12s;
     }
     .lvl-btn:hover { transform: translateY(-2px); border-color: #facc15; }
-    .lvl-btn.locked { opacity: 0.45; cursor: not-allowed; }
-    .lvl-name { font-weight: 800; font-size: 0.88rem; margin-bottom: 2px; }
-    .lvl-sub { font-size: 0.72rem; color: #94a3b8; margin-bottom: 6px; }
-    .lvl-meta { display: flex; justify-content: space-between; font-size: 0.78rem; color: #facc15; font-weight: 700; }
+    .lvl-name { font-weight: 800; font-size: 0.9rem; margin-bottom: 3px; }
+    .lvl-sub { font-size: 0.74rem; color: #94a3b8; margin-bottom: 6px; }
+    .lvl-meta { display: flex; justify-content: space-between; font-size: 0.82rem; color: #facc15; font-weight: 700; }
 
     /* HUD */
     #hud {
@@ -99,13 +98,13 @@
       flex-direction: column;
       justify-content: space-between;
       align-items: center;
-      padding: 10px 12px 16px;
+      padding: max(8px, env(safe-area-inset-top)) 10px max(12px, env(safe-area-inset-bottom));
       z-index: 10;
     }
     .hud-top {
-      width: min(520px, 96vw);
-      background: rgba(15, 23, 42, 0.84);
-      border: 1px solid rgba(148, 163, 184, 0.25);
+      width: min(560px, 96vw);
+      background: rgba(15, 23, 42, 0.86);
+      border: 1px solid rgba(148, 163, 184, 0.28);
       border-radius: 14px;
       padding: 8px 12px;
       pointer-events: auto;
@@ -123,17 +122,18 @@
       background: #334155;
       color: #f8fafc;
       border: none;
-      border-radius: 8px;
-      padding: 6px 10px;
+      border-radius: 10px;
+      padding: 8px 12px;
+      min-height: 38px;
       font-weight: 700;
-      font-size: 0.8rem;
+      font-size: 0.84rem;
       cursor: pointer;
     }
     .hud-btn:hover { background: #475569; }
-    .hud-title { font-weight: 800; font-size: 0.92rem; color: #fde047; }
+    .hud-title { font-weight: 800; font-size: 0.94rem; color: #fde047; text-align: center; }
     .pct-bar-wrap {
       position: relative;
-      height: 18px;
+      height: 20px;
       background: #0f172a;
       border-radius: 999px;
       overflow: hidden;
@@ -151,12 +151,12 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 0.72rem;
+      font-size: 0.75rem;
       font-weight: 900;
       text-shadow: 0 1px 3px #000;
     }
     .hud-bottom {
-      width: min(520px, 96vw);
+      width: min(560px, 96vw);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -164,12 +164,12 @@
       pointer-events: none;
     }
     .hint-pill {
-      background: rgba(15, 23, 42, 0.86);
-      border: 1px solid rgba(250, 204, 21, 0.35);
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(250, 204, 21, 0.4);
       border-radius: 10px;
-      padding: 6px 12px;
-      font-size: 0.78rem;
-      color: #e2e8f0;
+      padding: 7px 12px;
+      font-size: 0.8rem;
+      color: #f1f5f9;
       text-align: center;
       max-width: 100%;
     }
@@ -183,37 +183,47 @@
     .btn-detonate {
       background: linear-gradient(135deg, #ef4444, #b91c1c);
       color: #fff;
-      border: 2px solid #fde047;
+      border: 2.5px solid #fde047;
       border-radius: 14px;
-      padding: 12px 26px;
-      font-size: 1.02rem;
+      padding: 13px 28px;
+      min-height: 52px;
+      font-size: 1.05rem;
       font-weight: 900;
       letter-spacing: 0.6px;
       cursor: pointer;
-      box-shadow: 0 8px 24px rgba(239, 68, 68, 0.45);
+      box-shadow: 0 8px 24px rgba(239, 68, 68, 0.5);
       transition: transform 0.1s;
     }
+    .btn-detonate.pulse-ready {
+      animation: pulseBtn 0.9s infinite alternate;
+    }
+    @keyframes pulseBtn {
+      from { box-shadow: 0 0 12px rgba(250, 204, 21, 0.6); }
+      to { box-shadow: 0 0 30px rgba(250, 204, 21, 1); }
+    }
     .btn-detonate:active { transform: scale(0.95); }
-    .btn-detonate:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+    .btn-detonate:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; animation: none; }
     .btn-pendulum {
       background: linear-gradient(135deg, #f59e0b, #d97706);
       color: #0f172a;
       border: 2px solid #fef08a;
       border-radius: 14px;
-      padding: 12px 20px;
-      font-size: 0.96rem;
+      padding: 13px 22px;
+      min-height: 52px;
+      font-size: 0.98rem;
       font-weight: 900;
       cursor: pointer;
-      box-shadow: 0 8px 24px rgba(245, 158, 11, 0.4);
+      box-shadow: 0 8px 24px rgba(245, 158, 11, 0.45);
     }
     .btn-pendulum:disabled { opacity: 0.45; cursor: not-allowed; }
     .ammo-badge {
-      background: rgba(15, 23, 42, 0.9);
+      background: rgba(15, 23, 42, 0.92);
       border: 1px solid #475569;
       border-radius: 12px;
       padding: 10px 14px;
+      min-height: 52px;
       font-weight: 800;
-      font-size: 0.85rem;
+      font-size: 0.9rem;
       color: #fde047;
       display: flex;
       align-items: center;
@@ -227,19 +237,21 @@
       border-radius: 20px;
       padding: 24px;
       text-align: center;
-      box-shadow: 0 24px 64px rgba(0,0,0,0.8);
+      box-shadow: 0 24px 64px rgba(0,0,0,0.85);
     }
-    .stars-row { font-size: 2.3rem; margin: 8px 0; letter-spacing: 6px; color: #facc15; text-shadow: 0 2px 10px rgba(250, 204, 21, 0.45); }
-    .result-pct { font-size: 2rem; font-weight: 900; color: #38bdf8; margin-bottom: 6px; }
-    .result-msg { font-size: 0.85rem; color: #cbd5e1; margin-bottom: 18px; }
+    .stars-row { font-size: 2.4rem; margin: 8px 0; letter-spacing: 6px; color: #facc15; text-shadow: 0 2px 10px rgba(250, 204, 21, 0.45); }
+    .result-pct { font-size: 2.1rem; font-weight: 900; color: #38bdf8; margin-bottom: 6px; }
+    .result-msg { font-size: 0.88rem; color: #cbd5e1; margin-bottom: 18px; }
     .result-btns { display: flex; gap: 10px; justify-content: center; }
     .btn-primary {
       background: linear-gradient(135deg, #22c55e, #15803d);
       color: #fff;
       border: none;
       border-radius: 12px;
-      padding: 11px 20px;
+      padding: 13px 22px;
+      min-height: 48px;
       font-weight: 800;
+      font-size: 0.95rem;
       cursor: pointer;
     }
     .btn-secondary {
@@ -247,15 +259,23 @@
       color: #fff;
       border: none;
       border-radius: 12px;
-      padding: 11px 20px;
+      padding: 13px 22px;
+      min-height: 48px;
       font-weight: 800;
+      font-size: 0.95rem;
       cursor: pointer;
+    }
+    #fatalError {
+      position: fixed; inset: 16px; z-index: 9999;
+      background: #450a0a; color: #fecaca; border: 2px solid #ef4444;
+      border-radius: 14px; padding: 18px; font-family: monospace;
+      white-space: pre-wrap; overflow: auto;
     }
   </style>
 </head>
 <body>
   <div id="app">
-    <canvas id="gameCanvas" width="900" height="1150"></canvas>
+    <canvas id="gameCanvas"></canvas>
 
     <!-- HUD -->
     <div id="hud" class="hidden">
@@ -288,7 +308,7 @@
     <div id="menuOverlay" class="overlay">
       <div class="menu-card">
         <div class="title">CITY DEMOLISH 10</div>
-        <div class="subtitle">10 Décors Uniques • Physique & Réactions en Chaîne</div>
+        <div class="subtitle">v2.0 • 10 Décors Uniques • Physique & Réactions en Chaîne</div>
         <div id="levelGrid" class="level-grid"></div>
       </div>
     </div>
@@ -306,8 +326,20 @@
         </div>
       </div>
     </div>
+
+    <div id="fatalError" class="hidden"></div>
   </div>
 
-  <script type="module" src="./dist/bundle.js"></script>
+  <script>
+    window.addEventListener('error', function(e) {
+      var box = document.getElementById('fatalError');
+      if (box) { box.classList.remove('hidden'); box.textContent = 'Erreur JS: ' + (e.message || e.error); }
+    });
+    window.addEventListener('unhandledrejection', function(e) {
+      var box = document.getElementById('fatalError');
+      if (box) { box.classList.remove('hidden'); box.textContent = 'Erreur Promise: ' + (e.reason && e.reason.message ? e.reason.message : e.reason); }
+    });
+  </script>
+  <script src="./dist/bundle.js?v=2.0.1797191333"></script>
 </body>
 </html>
